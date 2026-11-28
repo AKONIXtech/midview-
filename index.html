@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MIDVIEW V3.1 - AKONIX - ALLAN + 20 NPCs</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#080800;color:#fff;font-family:Arial Black,Arial;overflow:hidden;touch-action:none}
+canvas{display:block}
+#intro{position:fixed;inset:0;z-index:200;background:radial-gradient(#222200,#000);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:8px 12px;background:rgba(0,0,0,.9);z-index:100;font-size:11px;border-bottom:1px solid #333}
+#mission{position:fixed;top:44px;left:10px;right:10px;background:rgba(0,0,0,.9);border-left:5px solid #ffcc00;padding:10px;border-radius:0 10px 10px 0;z-index:99;font-size:11px}
+#shop{position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:150;display:none;padding:15px;overflow:auto}
+.shopItem{display:flex;justify-content:space-between;align-items:center;background:#111;border:1px solid #333;border-radius:12px;padding:12px;margin:8px 0}
+#controls{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px;z-index:100}
+.joy{width:110px;height:110px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);border-radius:50%;touch-action:none}
+.btns{display:flex;gap:6px;flex-wrap:wrap;width:200px;justify-content:flex-end}
+.btn{width:54px;height:54px;border:0;border-radius:12px;font-weight:900;font-size:8px}
+#shareBar{position:fixed;bottom:135px;left:50%;transform:translateX(-50%);background:#111;border:1px solid #333;padding:8px 14px;border-radius:20px;z-index:90;font-size:10px;display:flex;gap:10px}
+#allanTV{position:fixed;top:110px;left:10px;right:10px;background:#0055ff;border:3px solid yellow;padding:12px;border-radius:12px;z-index:120;display:none;font-size:12px;text-align:center}
+#allanBillboard{position:fixed;top:155px;left:50%;transform:translateX(-50%);background:blue;color:white;padding:6px 12px;border:2px solid yellow;border-radius:20px;z-index:90;font-size:10px;white-space:nowrap}
+#npcTalk{position:fixed;top:180px;left:10px;right:10px;background:#111;border:2px solid #ffcc00;padding:12px;border-radius:12px;z-index:130;display:none;font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div id="intro">
+<h1 style="color:#ffcc00;font-size:54px;text-shadow:0 0 25px #ffcc00">MIDVIEW</h1>
+<p style="letter-spacing:8px;color:#888">TATENDA ORIGINS V3.1</p>
+<p style="font-size:11px;color:#aaa;max-width:340px;margin-top:10px">21 NPCs - ALLAN + 20 New - Shona audio - Kombi racing - Find Alia, betray AKONIX.</p>
+<button onclick="start()" style="margin-top:22px;background:#ffcc00;color:#000;padding:14px 30px;border-radius:30px;border:0;font-weight:900">TAP TO ENTER 🔊</button>
+</div>
+<div id="hud"><div>👤 <span id="pName">TATENDA</span> | 💰 $<span id="cash">500</span> | ❤️ <span id="hp">100</span> | 🏠 <span id="house">None</span></div><div>⭐ <span id="stars">0</span></div></div>
+<div id="mission"><b id="mTitle">M1: ALIA MISSING</b><br><span id="mDesc">Go to YELLOW house. Talk to ALLAN + 20 NPCs for cash!</span><div style="background:#222;height:6px;border-radius:4px;margin-top:6px"><div id="mProgress" style="width:10%;height:100%;background:#ffcc00"></div></div></div>
+<div id="allanBillboard">⭐ ALLAN - MIDVIEW WEATHER - RAIN AT 3PM, TRUST ME ⭐</div>
+<div id="allanTV">📺 LIVE: ALLAN SAYS STORM COMING!<br>Get to ALLAN MANSION for +$500 bonus!</div>
+<div id="npcTalk"><b id="npcName">NPC</b><br><span id="npcText">Hello!</span><br><button onclick="document.getElementById('npcTalk').style.display='none'" style="margin-top:8px;padding:8px 20px;background:#ffcc00;border:0;border-radius:10px;font-weight:900">OK</button></div>
+<div id="shareBar"><span onclick="shareWA()">📤 WhatsApp</span><span onclick="openShop()">🛒 SHOP</span><span onclick="startRace()">🏁 RACE</span><span onclick="talkAllan()">⭐ ALLAN</span></div>
+<div id="controls"><div class="joy" id="joy"></div><div class="btns">
+<button class="btn" style="background:#ffcc00" onclick="toggleCar()">CAR</button>
+<button class="btn" style="background:#ff3333;color:#fff" onclick="shoot()">FIRE</button>
+<button class="btn" style="background:#33bb33;color:#fff" onclick="act()">ACT / TALK</button>
+<button class="btn" style="background:#3366ff;color:#fff" onclick="callHarry()">HARRY</button>
+</div></div>
+<canvas id="c"></canvas>
+<div id="shop"><h2 style="color:#ffcc00">🛒 MBARÉ MALL</h2><div id="shopList"></div><button onclick="closeShop()" style="width:100%;padding:12px;background:#ffcc00;border:0;border-radius:10px;font-weight:900;margin-top:10px">CLOSE</button></div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'); let W=innerWidth,H=innerHeight; cv.width=W; cv.height=H; addEventListener('resize',()=>{W=innerWidth;H=innerHeight;cv.width=W;cv.height=H});
+let player={x:400,y:400,a:0,hp:100,cash:500,wanted:0,inCar:false,carId:-1,drip:'Mbare',house:'None',gun:false};
+let joy={x:0,y:0}; let joyEl=document.getElementById('joy');
+joyEl.addEventListener('touchmove',e=>{e.preventDefault(); let r=joyEl.getBoundingClientRect(); joy.x=Math.max(-1,Math.min(1,(e.touches[0].clientX-r.left-55)/55)); joy.y=Math.max(-1,Math.min(1,(e.touches[0].clientY-r.top-55)/55));},{passive:false});
+joyEl.addEventListener('touchend',()=>joy.x=joy.y=0);
+let buildings=[],cars=[],enemies=[],bullets=[],npcs=[],mission=0;
+let allan={x:0,y:0,dir:1,talkCount:0};
+let namedNPCs=[
+ {name:"MAI MBARE",color:"#ff88cc",say:"Mwana, eat sadza! I heal you! +40 HP",fx:()=>{player.hp=Math.min(100,player.hp+40)}},
+ {name:"BABA HARARE",color:"#cccccc",say:"Tatenda, AKONIX is lying to you. Trust no one. +$200",fx:()=>{player.cash+=200}},
+ {name:"TINO KOMBI",color:"#ffcc00",say:"Kwendo mukoma? Kombi race! +$300",fx:()=>{player.cash+=300}},
+ {name:"OFFICER CHIPO",color:"#3399ff",say:"I can make police forget you. Wanted -1",fx:()=>{player.wanted=Math.max(0,player.wanted-1)}},
+ {name:"NATASHA",color:"#ff33aa",say:"I am AKONIX spy! Alia is in the TOWER! Hurry!",fx:()=>{player.cash+=100}},
+ {name:"HARRY HACKER",color:"#00ffcc",say:"Hacking police now! Wanted -2",fx:()=>{player.wanted=Math.max(0,player.wanted-2)}},
+ {name:"ALINA",color:"#ffaaaa",say:"Alia is my sister! She is in AKONIX Tower! Save her!",fx:()=>{player.cash+=150}},
+ {name:"MUKOMA JOBS",color:"#ff8800",say:"Job for you! Deliver this! +$400",fx:()=>{player.cash+=400}},
+ {name:"GOGO",color:"#ffffff",say:"Muzukuru, God bless you! Full health!",fx:()=>{player.hp=100}},
+ {name:"DJ FLEX",color:"#aa00ff",say:"Party in Mbare! Turn up! +$250",fx:()=>{player.cash+=250}},
+ {name:"DOCTOR TARI",color:"#00ff00",say:"I am Doctor Tari. You are healed! 100 HP",fx:()=>{player.hp=100}},
+ {name:"PASTOR BLESSING",color:"#ffffaa",say:"God forgives you! Police forgives you! Wanted 0",fx:()=>{player.wanted=0}},
+ {name:"MAMA MONEY",color:"#00aa00",say:"Loan! Take $2000, pay me later!",fx:()=>{player.cash+=2000}},
+ {name:"KID KUDZAI",color:"#ffdd00",say:"I know everything! ALLAN is richer than AKONIX! +$100",fx:()=>{player.cash+=100}},
+ {name:"UNCLE BIG",color:"#884422",say:"Big cars cheap! I give you $500 for fuel!",fx:()=>{player.cash+=500}},
+ {name:"AUNTY ROSE",color:"#ff66aa",say:"Drip! You need drip like ALLAN! +$200",fx:()=>{player.cash+=200}},
+ {name:"SOLDIER MIKE",color:"#ff0000",say:"STOP! AKONIX SOLDIER! RUN!",fx:()=>{player.hp-=10; player.wanted++}},
+ {name:"TAXI TAWANDA",color:"#ffff00",say:"Taxi! Taxi! Where to? +$150",fx:()=>{player.cash+=150}},
+ {name:"RUVA NEWS",color:"#ff3300",say:"I am Ruva! I am better than ALLAN! His forecast is fake!",fx:()=>{player.cash+=300}},
+ {name:"BILLIONAIRE TATE",color:"#ffd700",say:"I am TATE! Even richer than ALLAN! Take $5000!",fx:()=>{player.cash+=5000}},
+];
+const missions=[
+ {title:"M1: ALIA MISSING",desc:"Find Alia's YELLOW house. Talk to 20 NPCs!",progress:10},
+ {title:"M2: BANK JOB",desc:"Rob BLUE BANK with ACT",progress:30},
+ {title:"M3: KOMBI RACE",desc:"Win race. Press RACE",progress:45},
+ {title:"M4: BUY DRIP & HOUSE",desc:"Go to SHOP - Buy drip",progress:60},
+ {title:"M5: PRISON BREAK",desc:"Natasha at AKONIX Tower RED",progress:75},
+ {title:"M6: EVIDENCE",desc:"Collect flash drives",progress:90},
+ {title:"M7: KILL AKONIX",desc:"Final revenge",progress:100}
+];
+function start(){document.getElementById('intro').style.display='none'; spawn(); loop(); speak('Welcome to Midview! Allan and 20 new NPCs are waiting!'); setTimeout(showAllanTV,8000);}
+function showAllanTV(){let tv=document.getElementById('allanTV'); tv.style.display='block'; speak('Allan says storm coming!'); setTimeout(()=>tv.style.display='none',6000); setTimeout(showAllanTV,25000);}
+function showNPC(n){document.getElementById('npcName').innerText=n.name; document.getElementById('npcText').innerText=n.say; document.getElementById('npcTalk').style.display='block'; speak(n.name+": "+n.say); n.fx(); updateHUD();}
+function talkAllan(){
+ allan.talkCount++;
+ if(allan.talkCount==1){player.cash+=1000; showNPC({name:"⭐ ALLAN - WEATHER STAR",say:"I am ALLAN! Richest weather reporter! On TV and every billboard! Rain at 3PM, trust me! +$1000",fx:()=>{}});}
+ else if(allan.talkCount==2){player.cash+=500; showNPC({name:"⭐ ALLAN",say:"Come to my mansion! I am richer than everyone!",fx:()=>{}});}
+ else {player.cash+=200; showNPC({name:"⭐ ALLAN",say:"Storm is coming! Stay safe!",fx:()=>{}});}
+ updateHUD();
+}
+function speak(t){try{speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch{}}
+function shareWA(){window.open(`https://wa.me/?text=${encodeURIComponent('Play MIDVIEW V3 - ALLAN + 20 NPCs! '+location.href)}`)}
+function openShop(){document.getElementById('shop').style.display='block'; renderShop();}
+function closeShop(){document.getElementById('shop').style.display='none';}
+function renderShop(){
+ const list=document.getElementById('shopList'); list.innerHTML='';
+ const items=[
+  {name:'Mbare Drip $200',price:200,act:()=>{player.drip='Mbare Fresh'; player.wanted=Math.max(0,player.wanted-1)}},
+  {name:'AKONIX Drip $600',price:600,act:()=>{player.drip='AKONIX'; player.wanted=Math.max(0,player.wanted-2)}},
+  {name:'ALLAN Blue Suit $900 - Like Allan on TV',price:900,act:()=>{player.drip='ALLAN Suit'; player.wanted=0}},
+  {name:'Pistol $800',price:800,act:()=>player.gun=true},
+  {name:'Small House $2500',price:2500,act:()=>{player.house='Mbare'; player.wanted=0}},
+  {name:'Kombi $4000',price:4000,act:()=>{cars.push({x:player.x+60,y:player.y,a:0})}},
+  {name:'Sadza + Water $50 - heal',price:50,act:()=>player.hp=Math.min(100,player.hp+40)}
+ ];
+ items.forEach(it=>{
+   let d=document.createElement('div'); d.className='shopItem'; d.innerHTML=`<b>${it.name}</b><button style='padding:8px 12px;background:#ffcc00;border:0;border-radius:8px;font-weight:900' ${player.cash<it.price?'disabled':''}>BUY</button>`;
+   d.querySelector('button').onclick=()=>{if(player.cash>=it.price){player.cash-=it.price; it.act(); renderShop(); updateHUD(); speak('Zvabhadhara!')}};
+   list.appendChild(d);
+ });
+}
+function spawn(){
+ buildings=[
+  {x:60,y:100,w:150,h:110,c:'#ffb700',label:'ALIA HOUSE',type:'house'},
+  {x:W-220,y:120,w:160,h:130,c:'#3399ff',label:'BANK',type:'bank'},
+  {x:70,y:H-240,w:150,h:120,c:'#33ff88',label:'SAFEHOUSE',type:'safe'},
+  {x:W-220,y:H-240,w:170,h:150,c:'#ff3333',label:'AKONIX TOWER',type:'tower'},
+  {x:W/2-80,y:H/2-60,w:160,h:100,c:'#444',label:'MALL',type:'mall'},
+  {x:60,y:H/2-80,w:120,h:80,c:'#885522',label:'MBARÉ',type:'mbare'},
+  {x:W/2-100,y:70,w:200,h:90,c:'#0055ff',label:'⭐ ALLAN MANSION',type:'allan'}
+ ];
+ cars=[{x:300,y:300,a:0},{x:600,y:500,a:1},{x:200,y:H-100,a:0}];
+ npcs=[]; namedNPCs.forEach((n,i)=>{ npcs.push({x:60+(i%5)*((W-120)/4), y:120+Math.floor(i/5)*(H-200)/4+Math.random()*30, type:'named', data:n}); });
+ for(let i=0;i<10;i++) npcs.push({x:Math.random()*W,y:Math.random()*H,type:'civilian'});
+ enemies=[]; bullets=[]; player.x=buildings[2].x+50; player.y=buildings[2].y+50;
+ allan.x=W/2; allan.y=180; updateMission();
+}
+function updateHUD(){document.getElementById('cash').innerText=player.cash; document.getElementById('hp').innerText=Math.floor(player.hp); document.getElementById('house').innerText=player.house; document.getElementById('stars').innerText=player.wanted; document.getElementById('pName').innerText=player.name||'TATENDA'}
+function updateMission(){document.getElementById('mTitle').innerText=missions[mission].title; document.getElementById('mDesc').innerText=missions[mission].desc; document.getElementById('mProgress').style.width=missions[mission].progress+'%'}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function toggleCar(){if(!player.inCar){let near=cars.find(c=>dist(c,player)<70); if(near){player.inCar=true; player.carId=cars.indexOf(near)}} else {player.inCar=false; player.carId=-1; player.x+=40}}
+function shoot(){if(!player.gun && mission<1){speak('You need a gun! Buy in shop'); return;} let a=player.a; let x=player.x,y=player.y; if(player.inCar){let car=cars[player.carId]; a=car.a; x=car.x; y=car.y;} bullets.push({x,y,a,v:12,life:60,friendly:true}); if(player.wanted<4) player.wanted++; updateHUD();}
+function callHarry(){speak('Harry hacking!'); player.wanted=Math.max(0,player.wanted-2); enemies.forEach(e=>e.hp-=20); updateHUD();}
+function act(){
+ for(let b of buildings){
+   if(player.x>b.x-20 && player.x<b.x+b.w+20 && player.y>b.y-20 && player.y<b.y+b.h+20){
+     if(b.type=='house' && mission==0){mission=1; speak('Alia taken by AKONIX!'); updateMission(); return;}
+     if(b.type=='bank' && mission==1){player.cash+=3000; player.wanted=3; mission=2; speak('Bank robbed!'); updateMission(); return;}
+     if(b.type=='mall'){openShop(); return;}
+     if(b.type=='safe'){player.hp=100; speak('Health restored'); updateHUD(); return;}
+     if(b.type=='allan'){player.cash+=500; speak('Allan: Welcome to my mansion!'); updateHUD(); return;}
+     if(b.type=='tower' && mission==2){mission=3; speak('Need race'); updateMission(); return;}
+     if(b.type=='tower' && mission>=4){if(enemies.some(e=>e.boss)){speak('Kill guards first')} else {mission=6; updateMission();}}
+   }
+ }
+ if(dist(allan,player)<60){talkAllan(); return;}
+ let nearNpc=npcs.find(n=>dist(n,player)<55);
+ if(nearNpc){
+   if(nearNpc.type=='named'){ showNPC(nearNpc.data); }
+   else { speak('Mukoma, be careful of AKONIX soldiers! Allan said storm is coming!'); player.cash+=20; updateHUD(); }
+ }
+}
+function startRace(){speak('Kombi race started!'); player.cash+=1000; if(mission==2){mission=3; updateMission();}}
+function loop(){
+ requestAnimationFrame(loop);
+ let mx=joy.x, my=joy.y;
+ if(player.inCar){let car=cars[player.carId]; car.a+=mx*0.05; let acc=-my*0.6; car.v=(car.v||0)*0.96+acc; car.x+=Math.cos(car.a)*car.v; car.y+=Math.sin(car.a)*car.v; player.x=car.x; player.y=car.y; player.a=car.a;} else {if(mx||my){player.a=Math.atan2(my,mx); player.x+=Math.cos(player.a)*2.8; player.y+=Math.sin(player.a)*2.8;}}
+ player.x=Math.max(10,Math.min(W-10,player.x)); player.y=Math.max(50,Math.min(H-30,player.y));
+ allan.x += allan.dir*0.4; if(allan.x>W/2+80) allan.dir=-1; if(allan.x<W/2-80) allan.dir=1;
+ bullets.forEach((b,i)=>{b.x+=Math.cos(b.a)*b.v; b.y+=Math.sin(b.a)*b.v; b.life--; if(b.life<=0) bullets.splice(i,1);});
+ ctx.fillStyle='#0f0f0a'; ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#222'; ctx.lineWidth=36; ctx.beginPath(); ctx.moveTo(0,H/2); ctx.lineTo(W,H/2); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke();
+ ctx.fillStyle='#0055ff'; ctx.fillRect(20,H/2-60,90,30); ctx.fillStyle='white'; ctx.font='bold 8px Arial'; ctx.fillText('ALLAN TV',28,H/2-42);
+ ctx.fillStyle='#0055ff'; ctx.fillRect(W-110,H/2+40,90,30); ctx.fillStyle='white'; ctx.fillText('ALLAN WEATHER',W-102,H/2+58);
+ buildings.forEach(b=>{ctx.fillStyle=b.c; ctx.fillRect(b.x,b.y,b.w,b.h); ctx.fillStyle='#000'; ctx.font='bold 10px Arial'; ctx.fillText(b.label,b.x+6,b.y+14);});
+ cars.forEach(c=>{ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(c.a||0); ctx.fillStyle='#fff'; ctx.fillRect(-18,-9,36,18); ctx.fillStyle='#ffcc00'; ctx.fillRect(14,-6,6,12); ctx.restore();});
+ npcs.forEach(n=>{
+   if(n.type=='named'){ ctx.fillStyle=n.data.color; ctx.beginPath(); ctx.arc(n.x,n.y,12,0,Math.PI*2); ctx.fill(); ctx.fillStyle='white'; ctx.font='bold 7px Arial'; ctx.fillText(n.data.name.split(' ')[0],n.x-18,n.y-16); }
+   else { ctx.fillStyle='#aaaaaa'; ctx.beginPath(); ctx.arc(n.x,n.y,9,0,Math.PI*2); ctx.fill(); }
+ });
+ ctx.fillStyle='#0055ff'; ctx.beginPath(); ctx.arc(allan.x,allan.y,14,0,Math.PI*2); ctx.fill();
+ ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(allan.x,allan.y,7,0,Math.PI*2); ctx.fill();
+ ctx.fillStyle='gold'; ctx.font='bold 14px Arial'; ctx.fillText('★',allan.x-7,allan.y+5);
+ ctx.fillStyle='white'; ctx.font='bold 8px Arial'; ctx.fillText('ALLAN',allan.x-16,allan.y-20);
+ ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(allan.x-25,allan.y,9,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(allan.x+25,allan.y,9,0,Math.PI*2); ctx.fill();
+ bullets.forEach(b=>{ctx.fillStyle='#ffcc00'; ctx.beginPath(); ctx.arc(b.x,b.y,4,0,Math.PI*2); ctx.fill();});
+ ctx.save(); ctx.translate(player.x,player.y); ctx.rotate(player.a); ctx.fillStyle='#ffcc00'; ctx.fillRect(-10,-7,20,14); ctx.restore();
+ updateHUD();
+}
+</script>
+</body>
+  </html>
